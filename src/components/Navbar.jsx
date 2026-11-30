@@ -8,13 +8,27 @@ const navItems = [
   { label: 'Home', path: '/' },
   { label: 'About', path: '/about' },
   { label: 'Skills', path: '/skills' },
-  { label: 'Experiences', path: '/experiences' },
+  { label: 'Experience', path: '/experiences' },
   { label: 'Certificates', path: '/certificates' },
   { label: 'Contact', path: '/contact' },
 ];
 
+const THEME_STORAGE_KEY = 'portfolio-theme';
+
+const getInitialTheme = () => {
+  if (typeof window === 'undefined') return true;
+  try {
+    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === 'light') return false;
+    if (saved === 'dark') return true;
+  } catch {
+    // ignore storage errors
+  }
+  return true;
+};
+
 const Navbar = () => {
-  const [isDark, setIsDark] = useState(true);
+  const [isDark, setIsDark] = useState(getInitialTheme);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(() =>
     typeof window !== 'undefined' && window.scrollY > 80,
@@ -26,6 +40,11 @@ const Navbar = () => {
       document.documentElement.classList.add('dark');
     } else {
       document.documentElement.classList.remove('dark');
+    }
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'dark' : 'light');
+    } catch {
+      // ignore storage errors
     }
   }, [isDark]);
 
@@ -123,7 +142,7 @@ const Navbar = () => {
             <div className="max-w-7xl mx-auto px-4 py-1.5 flex items-center justify-between gap-4 text-[11px] font-mono text-gray-500 dark:text-gray-400">
               <span className="flex items-center gap-1.5">
                 <span className="status-badge-dot" />
-                Available for Senior DevSecOps / Platform Engineering roles
+                Available for Senior DevSecOps / AI Infrastructure / Platform roles
               </span>
               <a
                 href={portfolioCanisterDashboardUrl}

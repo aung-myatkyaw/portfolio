@@ -38,19 +38,19 @@ Sole platform engineer for organization-wide infrastructure — architecting sec
 
 Key responsibilities and achievements:
 - Own organization-wide IaC monorepo spanning 50+ isolated Terraform projects with remote state (S3 + DynamoDB), KMS-encrypted secrets workflow, and shared networking/IAM across multiple AWS regions (including Singapore and Thailand).
-- Operate multiple EKS clusters hosting dozens of internal product workloads — Istio service mesh, cert-manager TLS, Karpenter node provisioning, Rancher multi-cluster management, and GPU nodes for AI workloads.
-- Deployed LiteLLM multi-provider AI gateway on Kubernetes; operate workflow orchestration (Hatchet, n8n) for AI/agent pipelines; support GPU-backed workloads via KubeRay/Ray.
+- Operate multiple EKS clusters hosting dozens of internal product workloads — Istio service mesh, cert-manager TLS, Karpenter node provisioning, and Rancher multi-cluster management.
+- Deployed LiteLLM multi-provider AI gateway on Kubernetes and operate workflow orchestration (Hatchet, n8n) for AI and agentic application pipelines.
 - Built full observability stack: Prometheus, Grafana, Loki, AlertManager, and Jaeger distributed tracing for cluster and application monitoring.
 - Deploy and operate Frappe ERPNext with HRMS on EKS via custom Helm charts — multi-service architecture (Nginx, Gunicorn, Socket.IO, background workers), custom container images with pre-built bench apps, Kubernetes site-provisioning jobs, migrations, and custom Frappe module deployment on dedicated namespaces.
 - Maintain centralized API Gateway routing traffic to multiple internal product backends; provision infra for AI apps, HR/workforce platforms, real-time video/messaging, identity (Keycloak), and Supabase — all on shared Kubernetes platform.
-- Contributed to Internet Computer (ICP) infrastructure and canister delivery within the org; uses Rust, Motoko, Python, Go, and Node for platform tooling — primary focus remains CI/CD pipelines and delivering diverse product stacks to production.
+- Contributed to Internet Computer (ICP) infrastructure and canister delivery within the org; uses Rust, Motoko, Python, Go, and Node for platform tooling and automation while centering on CI/CD pipelines and shipping diverse product stacks to production.
 - Automated CI/CD pipelines with embedded security scanning; drove security-first practices across engineering.
 
-Technologies: AWS, EKS, Kubernetes, Terraform, Istio, Karpenter, cert-manager, Helm, GitHub Actions, Cloudflare, LiteLLM, Hatchet, n8n, KubeRay, Keycloak, Frappe, ERPNext, HRMS, Prometheus, Grafana, Loki, Jaeger, API Gateway, Rancher, Supabase, ICP, Motoko, Rust, Go, Python, Node.js, GPU workload orchestration, MLOps pipelines, OWASP LLM Top 10 awareness
+Technologies: AWS, EKS, Kubernetes, Terraform, Istio, Karpenter, cert-manager, Helm, GitHub Actions, Cloudflare, LiteLLM, Hatchet, n8n, Keycloak, Frappe, ERPNext, HRMS, Prometheus, Grafana, Loki, Jaeger, API Gateway, Rancher, Supabase, ICP, Motoko, Rust, Go, Python, Node.js, agentic AI application delivery, OWASP LLM Top 10 awareness
 
 ### DevOps Engineer — Yoma Bank (Nov 2022 – Feb 2024)
 
-Built and maintained GitLab CI/CD pipelines automating the full lifecycle of microservices for one of Myanmar's largest banks. Delivered Java and Angular projects to production across multiple application teams — focused on pipelines, releases, and ops collaboration, not application feature development.
+Built and maintained GitLab CI/CD pipelines automating the full lifecycle of microservices for one of Myanmar's largest banks. Owned pipelines, release automation, and operations collaboration for Java and Angular services across multiple engineering teams.
 
 Technologies: GitLab CI/CD, Kubernetes, Java (delivery), Angular (delivery), Microservices, IaC, Monitoring
 
@@ -62,7 +62,7 @@ Technologies: CI/CD, Vue.js (delivery), Node.js (delivery), VM Management, Syste
 
 ### Junior DevOps Engineer / Developer — Global Wave Technology (May 2020 – Feb 2022)
 
-Started in application development (C#, .NET, Angular), then moved fully into DevOps — since then focused on CI/CD methodologies and delivering projects to production rather than primary feature development.
+Started in application development (C#, .NET, Angular), then moved fully into DevOps — specializing in CI/CD methodologies, containerization, and production release automation.
 
 Technologies: C#, .NET Core, Xamarin, TypeScript, Angular, MySQL, Docker
 
@@ -70,7 +70,7 @@ Technologies: C#, .NET Core, Xamarin, TypeScript, Angular, MySQL, Docker
 
 ### Cloud & Infrastructure (strongest)
 
-- Kubernetes — expert (multiple EKS clusters, Karpenter, GPU nodes, Istio mesh)
+- Kubernetes — expert (multiple EKS clusters, Karpenter autoscaling, Istio mesh)
 - AWS — expert (EKS, IAM, multi-region VPCs, API Gateway — DevOps Engineer Professional)
 - Docker — expert (containerized microservices and AI apps)
 - Google Cloud Platform (GCP) — advanced (GKE, Cloud Skills Boost)
@@ -105,19 +105,17 @@ Technologies: C#, .NET Core, Xamarin, TypeScript, Angular, MySQL, Docker
 ### AI & ML Infrastructure
 
 - AI App Deployment on Kubernetes — advanced
-- GPU Workload Orchestration — intermediate
-- LLM Serving & Inference — intermediate
-- MLOps Pipelines — intermediate
+- Agentic AI Applications — advanced (containerized agent pipelines & gateways on EKS)
+- LLM Gateways & Serving — intermediate
 - AI Security (OWASP LLM Top 10) — intermediate
 - Vector DB Infrastructure — intermediate
 - LiteLLM — experienced
 - Hatchet / n8n (workflow orchestration) — experienced
-- KubeRay / Ray — experienced
 - Keycloak — experienced
 
 ### Programming & Scripting
 
-Primary focus: CI/CD, automation, and delivering projects to production. Comfortable across many stacks from involvement shipping diverse teams' work — not a dedicated application developer.
+Primary focus: CI/CD, automation, platform tooling, and delivering multi-stack systems to production. Comfortable across many stacks from shipping diverse engineering teams' work and building end-to-end products when owning a system.
 
 - Python — advanced (infra automation, pipeline tooling — GMT)
 - Rust — advanced (ICP canister delivery, platform tooling — GMT; portfolio backend)
@@ -172,15 +170,15 @@ Highlights to mention:
 - Admin: users, servers, pricing, keys, capacity, audit logs, referrals
 - Production deploy path (not a localhost-only demo)
 
-Framing: lead with systems / SaaS / fleet control plane. Soft-pedal circumvention marketing and crypto-as-web3 narratives. If asked about the VPN niche: Outline-compatible access product with published terms/privacy; not a hacking tool. Do not claim high automated test coverage or a public monorepo clone without infra secrets.
+Framing: lead with systems / SaaS / fleet control plane architecture (Outline-compatible access product with published terms/privacy; crypto is payment rails via NOWPayments IPN webhooks). Do not claim high automated test coverage or a public monorepo clone without infra secrets.
 
 ## Systems
 
 Short paths a visitor can ask about. Describe them in prose. Do not invent hostnames, cluster names, or account IDs.
 
-### AI workload on Kubernetes
+### AI gateways & agents on Kubernetes
 
-Traffic enters through Ingress (TLS termination and routing at the edge), then Istio (mTLS, traffic policies, and mesh observability), then LiteLLM (multi-provider LLM proxy with rate limiting), then Hatchet (workflow orchestration for AI and agent pipelines). GPU nodes run GPU workload orchestration via Karpenter on EKS. Jaeger provides distributed tracing across AI pipeline services. Prometheus provides metrics, alerts, and SLO dashboards.
+Traffic enters through Ingress (TLS termination and routing at the edge), then Istio (mTLS, traffic policies, and mesh observability), then LiteLLM (multi-provider LLM proxy with rate limiting), then Hatchet (workflow orchestration for AI and agentic pipelines). Agentic AI applications run on EKS with Karpenter node autoscaling. Jaeger provides distributed tracing across AI pipeline services. Prometheus provides metrics, alerts, and SLO dashboards.
 
 ### ERPNext on Kubernetes
 
@@ -204,10 +202,10 @@ The browser loads a React SPA from an ICP asset canister (Brotli-compressed stat
 
 ## Common Recruiter Topics
 
-- Agentic AI infra: designs secure multicloud K8s platforms for AI workloads, embeds security scanning in CI/CD, orchestrates GPU/AI containers
+- Agentic AI infra: designs secure multicloud K8s platforms for AI and agentic applications, operates multi-provider LLM gateways (LiteLLM), and embeds security scanning in CI/CD
 - Platform ownership at General Magic: sole engineer for 50+ Terraform projects, multiple EKS clusters, LiteLLM gateway, Istio mesh, Frappe ERPNext/HRMS on Kubernetes, and full observability stack
 - MatrixLink: founder-built production SaaS — Outline fleet control plane, credits/billing webhooks, FastAPI + Next.js, AWS CI/CD
 - DevSecOps strength: CKS + CKA + AWS DevOps Engineer Professional + AWS SysOps; hands-on with GitLab/GitHub CI, SonarQube, vulnerability scanning, IAM/network security
 - Banking experience: Yoma Bank microservices CI/CD at scale in a regulated environment
-- Delivery-focused engineer: involved with many stacks (Java, Angular, Vue, Node, Python, Rust, Go) but centered on CI/CD and getting projects to production — understands dev teams without being a primary app developer
+- Delivery-focused engineer: ships multi-stack platforms (Java, Angular, Vue, Node, Python, Rust, Go) via CI/CD and IaC — bridges infrastructure and application teams cleanly without overlapping dedicated app feature roles
 - Full-stack origin: early C#/Angular at Global Wave, then DevOps delivery across banking, logistics, and AI platform work at GMT; also ships full products (MatrixLink) when owning end-to-end

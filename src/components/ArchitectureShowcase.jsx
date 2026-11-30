@@ -6,15 +6,23 @@ import { useInView } from 'react-intersection-observer';
 
 const NODE = { w: 72, h: 28, rx: 4 };
 
-const DiagramNode = ({ x, y, label, active = false, visible = true, ariaLabel, onActivate, onDeactivate }) => (
+const DiagramNode = ({ x, y, label, active = false, visible = true, ariaLabel, onActivate, onDeactivate, onToggle }) => (
   <g
     transform={`translate(${x}, ${y})`}
     onMouseEnter={onActivate}
     onMouseLeave={onDeactivate}
     onFocus={onActivate}
     onBlur={onDeactivate}
+    onClick={onToggle}
+    onKeyDown={(e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        onToggle?.();
+      }
+    }}
     tabIndex={0}
     role="button"
+    aria-pressed={active}
     aria-label={ariaLabel}
     className="cursor-pointer outline-none"
   >
@@ -50,6 +58,7 @@ DiagramNode.propTypes = {
   visible: PropTypes.bool,
   onActivate: PropTypes.func,
   onDeactivate: PropTypes.func,
+  onToggle: PropTypes.func,
   ariaLabel: PropTypes.string,
 };
 
@@ -85,13 +94,13 @@ const diagrams = [
   {
     id: 'ai-k8s',
     title: 'AI Workload on Kubernetes',
-    description: 'Multi-provider LLM gateway behind Istio mesh with GPU inference and full observability.',
+    description: 'Multi-provider LLM gateway behind Istio mesh powering agentic AI apps with full observability.',
     nodes: [
       { id: 'ingress', label: 'Ingress', x: 10, y: 20 },
       { id: 'istio', label: 'Istio', x: 100, y: 20 },
       { id: 'litellm', label: 'LiteLLM', x: 190, y: 20, active: true },
       { id: 'hatchet', label: 'Hatchet', x: 280, y: 20 },
-      { id: 'gpu', label: 'GPU Nodes', x: 100, y: 80 },
+      { id: 'agents', label: 'AI Agents', x: 100, y: 80 },
       { id: 'jaeger', label: 'Jaeger', x: 190, y: 80 },
       { id: 'prom', label: 'Prometheus', x: 280, y: 80 },
     ],
@@ -108,7 +117,7 @@ const diagrams = [
       istio: 'mTLS, traffic policies, and mesh observability',
       litellm: 'Multi-provider LLM proxy with rate limiting',
       hatchet: 'Workflow orchestration for AI and agent pipelines',
-      gpu: 'GPU workload orchestration via Karpenter on EKS',
+      agents: 'Agentic AI applications running on EKS with Karpenter autoscaling',
       jaeger: 'Distributed tracing across AI pipeline services',
       prom: 'Metrics, alerts, and SLO dashboards',
     },
@@ -247,6 +256,7 @@ const ArchitectureDiagram = ({ diagram }) => {
             visible={inView}
             onActivate={() => setActiveNode(node.id)}
             onDeactivate={() => setActiveNode(null)}
+            onToggle={() => setActiveNode((prev) => (prev === node.id ? null : node.id))}
             ariaLabel={diagram.tooltips[node.id]}
           />
         ))}
@@ -316,12 +326,12 @@ const ArchitectureShowcase = () => {
       <motion.div variants={itemVariants} className="text-center mb-10">
         <h2 className="section-title mb-2">How I Build</h2>
         <p className="text-gray-500 dark:text-gray-400 font-mono text-sm max-w-xl mx-auto">
-          {'// architecture patterns from production — hover nodes for details'}
+          {'// architecture patterns from production — hover or tap nodes for details'}
         </p>
       </motion.div>
 
       <motion.div
-        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
+        className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-5xl mx-auto"
         variants={containerVariants}
       >
         {diagrams.map((d) => (

@@ -1,18 +1,7 @@
-import { useState } from 'react';
 import PropTypes from 'prop-types';
 import { motion } from 'framer-motion';
 import { useInView } from 'react-intersection-observer';
-import { FaAward, FaExternalLinkAlt } from 'react-icons/fa';
-
-const GROUP_ORDER = ['Cloud Native', 'Cloud', 'DevSecOps', 'DevOps', 'Language'];
-
-const categoryMeta = {
-  'Cloud Native': { focus: 'Kubernetes security, RBAC, network policies' },
-  Cloud: { focus: 'Multicloud operations and architecture' },
-  DevSecOps: { focus: 'Security embedded in CI/CD pipelines' },
-  DevOps: { focus: 'Pipeline design and deployment automation' },
-  Language: { focus: 'Professional communication' },
-};
+import { FaAward, FaBookOpen, FaExternalLinkAlt } from 'react-icons/fa';
 
 const certColorMap = {
   blue: {
@@ -42,7 +31,16 @@ const certColorMap = {
   },
 };
 
-const certificates = [
+const industryCertifications = [
+  {
+    title: 'AWS Certified DevOps Engineer – Professional',
+    issuer: 'Amazon Web Services · 2026',
+    link: 'https://bit.ly/4yh5f27',
+    category: 'Cloud',
+    color: 'amber',
+    status: 'Active',
+    focus: 'CI/CD automation, IaC governance, monitoring, and operational excellence on AWS',
+  },
   {
     title: 'Certified Kubernetes Security Specialist (CKS)',
     issuer: 'The Linux Foundation',
@@ -50,7 +48,7 @@ const certificates = [
     category: 'Cloud Native',
     color: 'blue',
     status: 'Active',
-    focus: 'Cluster hardening, supply chain security, runtime protection',
+    focus: 'Cluster hardening, supply chain security, RBAC, network policies, and runtime protection',
   },
   {
     title: 'Certified Kubernetes Administrator (CKA)',
@@ -59,52 +57,16 @@ const certificates = [
     category: 'Cloud Native',
     color: 'blue',
     status: 'Active',
-    focus: 'Cluster administration, troubleshooting, networking',
-  },
-  {
-    title: 'AWS Certified DevOps Engineer – Professional',
-    issuer: 'Amazon Web Services',
-    link: 'https://bit.ly/4yh5f27',
-    category: 'Cloud',
-    color: 'amber',
-    status: 'Active',
-    focus: 'CI/CD, IaC, monitoring, and operational excellence on AWS',
+    focus: 'Cluster architecture, scheduling, troubleshooting, storage, and networking',
   },
   {
     title: 'AWS Certified SysOps Administrator – Associate',
-    issuer: 'Amazon Web Services',
+    issuer: 'Amazon Web Services · Dec 2024',
     link: 'https://bit.ly/4gavwWl',
     category: 'Cloud',
     color: 'amber',
     status: 'Active',
-    focus: 'AWS operations, monitoring, and deployment',
-  },
-  {
-    title: 'DevSecOps - Kubernetes DevOps & Security',
-    issuer: 'KodeKloud',
-    link: 'https://bit.ly/4d8QqV8',
-    category: 'DevSecOps',
-    color: 'red',
-    status: 'Active',
-    focus: 'Security gates in Kubernetes pipelines',
-  },
-  {
-    title: 'GitLab CI/CD: Architecting, Deploying, and Optimizing Pipelines',
-    issuer: 'KodeKloud',
-    link: 'https://bit.ly/3xFN0ZQ',
-    category: 'DevOps',
-    color: 'orange',
-    status: 'Active',
-    focus: 'Pipeline architecture and optimization',
-  },
-  {
-    title: 'Istio by Solo.io Certifications',
-    issuer: 'Credly',
-    link: 'https://bit.ly/3Y1CIej',
-    category: 'Cloud Native',
-    color: 'blue',
-    status: 'Active',
-    focus: 'Service mesh traffic management and security',
+    focus: 'AWS operations, high availability, monitoring, and security controls',
   },
   {
     title: 'EF SET English Certificate 74/100 (C2 Proficient)',
@@ -112,8 +74,38 @@ const certificates = [
     link: 'https://cert.efset.org/e9fFTA',
     category: 'Language',
     color: 'green',
-    status: 'Active',
-    focus: 'C2-level professional English communication',
+    status: 'Verified',
+    focus: 'C2-level professional English communication across engineering and leadership',
+  },
+];
+
+const coursesAndSpecializations = [
+  {
+    title: 'Istio by Solo.io Certifications',
+    issuer: 'Credly',
+    link: 'https://bit.ly/3Y1CIej',
+    category: 'Cloud Native',
+    color: 'blue',
+    status: 'Completed',
+    focus: 'Service mesh traffic management, gateways, and mTLS security',
+  },
+  {
+    title: 'DevSecOps - Kubernetes DevOps & Security',
+    issuer: 'KodeKloud',
+    link: 'https://bit.ly/4d8QqV8',
+    category: 'DevSecOps',
+    color: 'red',
+    status: 'Completed',
+    focus: 'Security gates, image scanning, and policy checks in Kubernetes pipelines',
+  },
+  {
+    title: 'GitLab CI/CD: Architecting, Deploying, and Optimizing Pipelines',
+    issuer: 'KodeKloud',
+    link: 'https://bit.ly/3xFN0ZQ',
+    category: 'DevOps',
+    color: 'orange',
+    status: 'Completed',
+    focus: 'Multi-stage pipeline architecture and runner optimization',
   },
   {
     title: 'DevOps on AWS Specialization',
@@ -121,8 +113,8 @@ const certificates = [
     link: 'https://bit.ly/3qFbwna',
     category: 'Cloud',
     color: 'amber',
-    status: 'Active',
-    focus: 'AWS DevOps tooling and best practices',
+    status: 'Completed',
+    focus: 'AWS DevOps tooling, CI/CD, and cloud operations practices',
   },
   {
     title: 'Google Cloud Skills Boost Achievements',
@@ -130,17 +122,8 @@ const certificates = [
     link: 'https://bit.ly/3tP5x1O',
     category: 'Cloud',
     color: 'amber',
-    status: 'Active',
-    focus: 'Hands-on GCP labs and certifications',
-  },
-  {
-    title: 'Learn DevOps: Docker, Kubernetes, Terraform and Azure DevOps',
-    issuer: 'Udemy',
-    link: 'https://bit.ly/3a7L915',
-    category: 'DevOps',
-    color: 'orange',
-    status: 'Active',
-    focus: 'Full-stack DevOps toolchain fundamentals',
+    status: 'Completed',
+    focus: 'Hands-on GCP infrastructure, GKE, and cloud engineering labs',
   },
   {
     title: 'Preparing for Google Cloud Certification: Cloud DevOps Engineer',
@@ -148,76 +131,75 @@ const certificates = [
     link: 'https://bit.ly/31JoVSa',
     category: 'Cloud',
     color: 'amber',
-    status: 'Active',
-    focus: 'GCP DevOps engineer preparation',
+    status: 'Completed',
+    focus: 'SRE practices, observability, and GCP DevOps architecture',
+  },
+  {
+    title: 'Learn DevOps: Docker, Kubernetes, Terraform and Azure DevOps',
+    issuer: 'Udemy',
+    link: 'https://bit.ly/3a7L915',
+    category: 'DevOps',
+    color: 'orange',
+    status: 'Completed',
+    focus: 'Containers, Kubernetes, Terraform IaC, and Azure DevOps fundamentals',
   },
 ];
 
-const CredentialCard = ({ cert, variants }) => {
-  const [flipped, setFlipped] = useState(false);
+const CredentialCard = ({ cert, featured = false, variants }) => {
   const colors = certColorMap[cert.color] || certColorMap.blue;
+  const Icon = featured ? FaAward : FaBookOpen;
 
   return (
     <motion.div
-      className="group h-full [perspective:1000px]"
+      className="h-full"
       variants={variants}
-      whileHover={{ scale: 1.02 }}
+      whileHover={{ scale: 1.015 }}
     >
       <div
-        className={`relative h-full min-h-[180px] transition-transform duration-500 [transform-style:preserve-3d] cursor-pointer ${
-          flipped ? '[transform:rotateY(180deg)]' : ''
-        }`}
-        onClick={() => setFlipped(!flipped)}
-        onKeyDown={(e) => e.key === 'Enter' && setFlipped(!flipped)}
-        role="button"
-        tabIndex={0}
-        aria-label={`${cert.title}, click to ${flipped ? 'show front' : 'show focus areas'}`}
+        className={`credential-card border ${colors.border} bg-gradient-to-br ${colors.glow} to-transparent`}
       >
-        {/* Front */}
-        <div className={`absolute inset-0 [backface-visibility:hidden] credential-card border ${colors.border} bg-gradient-to-br ${colors.glow} to-transparent`}>
-          {cert.link && (
-            <a
-              href={cert.link}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="absolute top-4 right-4 p-1.5 rounded-md text-gray-400 hover:text-primary-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors z-10"
-              aria-label={`Verify ${cert.title}`}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <FaExternalLinkAlt className="w-3 h-3" />
-            </a>
-          )}
-          <div className="flex items-start gap-3 mb-3 pr-6">
-            <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800">
-              <FaAward className="w-5 h-5 text-primary-500" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <h3 className="text-sm font-semibold text-gray-800 dark:text-white leading-snug">{cert.title}</h3>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{cert.issuer}</p>
-            </div>
+        <div className="flex items-start gap-3 mb-3">
+          <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 flex-shrink-0">
+            <Icon className="w-5 h-5 text-primary-500" />
           </div>
-          <div className="flex items-center gap-2 mb-4">
+          <div className="flex-1 min-w-0">
+            <h4 className="text-sm font-semibold text-gray-800 dark:text-white leading-snug">
+              {cert.title}
+            </h4>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{cert.issuer}</p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 flex-wrap mb-3">
+          {featured ? (
             <span className="status-badge">
               <span className="status-badge-dot" />
               {cert.status}
             </span>
-            <span className={`px-2 py-0.5 text-[10px] font-mono rounded-full ${colors.badge}`}>
-              {cert.category}
+          ) : (
+            <span className="px-2 py-0.5 text-[10px] font-mono rounded-full bg-slate-200/80 dark:bg-slate-800 text-gray-600 dark:text-gray-400 border border-slate-300/60 dark:border-slate-700/60">
+              {cert.status}
             </span>
-          </div>
-          <p className="text-[11px] text-gray-400 dark:text-gray-500 font-mono mt-auto">
-            {categoryMeta[cert.category]?.focus}
-          </p>
+          )}
+          <span className={`px-2 py-0.5 text-[10px] font-mono rounded-full ${colors.badge}`}>
+            {cert.category}
+          </span>
         </div>
 
-        {/* Back */}
-        <div className={`absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)] credential-card border ${colors.border} bg-gradient-to-br ${colors.glow} to-transparent`}>
-          <h3 className="text-sm font-semibold text-gray-800 dark:text-white mb-3">Focus Areas</h3>
-          <p className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed">{cert.focus}</p>
-          <p className="text-[10px] font-mono text-gray-400 dark:text-gray-500 mt-auto pt-4">
-            click to flip back
-          </p>
-        </div>
+        <p className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed mb-4">
+          {cert.focus}
+        </p>
+
+        {cert.link && (
+          <a
+            href={cert.link}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-auto inline-flex items-center gap-1.5 text-[11px] font-mono text-primary-600 dark:text-primary-400 hover:underline self-start"
+          >
+            Verify credential <FaExternalLinkAlt className="w-2.5 h-2.5" />
+          </a>
+        )}
       </div>
     </motion.div>
   );
@@ -233,17 +215,12 @@ CredentialCard.propTypes = {
     status: PropTypes.string.isRequired,
     focus: PropTypes.string.isRequired,
   }).isRequired,
+  featured: PropTypes.bool,
   variants: PropTypes.object,
 };
 
 const Certificates = () => {
   const [ref, inView] = useInView({ threshold: 0.1, triggerOnce: true });
-
-  const grouped = GROUP_ORDER.reduce((acc, group) => {
-    const items = certificates.filter((c) => c.category === group);
-    if (items.length) acc[group] = items;
-    return acc;
-  }, {});
 
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -258,7 +235,7 @@ const Certificates = () => {
   return (
     <motion.div
       ref={ref}
-      className="container mx-auto px-4 py-16"
+      className="container mx-auto px-4 py-16 max-w-6xl"
       initial="hidden"
       animate={inView ? 'visible' : 'hidden'}
       variants={containerVariants}
@@ -266,25 +243,41 @@ const Certificates = () => {
       <motion.div variants={itemVariants} className="text-center mb-12">
         <h2 className="section-title mb-2">Credential Vault</h2>
         <p className="text-gray-500 dark:text-gray-400 font-mono text-sm">
-          {'// verified certifications — click a card to flip'}
+          {'// proctored industry certifications and completed specializations'}
         </p>
       </motion.div>
 
-      {Object.entries(grouped).map(([group, certs]) => (
-        <motion.section key={group} variants={itemVariants} className="mb-12">
-          <div className="flex items-center gap-3 mb-6">
-            <h3 className="text-lg font-semibold text-gray-800 dark:text-white">{group}</h3>
-            <span className="text-xs font-mono text-gray-400 dark:text-gray-500">
-              {certs.length} credential{certs.length > 1 ? 's' : ''}
-            </span>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {certs.map((cert) => (
-              <CredentialCard key={cert.title} cert={cert} variants={itemVariants} />
-            ))}
-          </div>
-        </motion.section>
-      ))}
+      <motion.section variants={itemVariants} className="mb-12">
+        <div className="flex items-center gap-3 mb-6">
+          <h3 className="text-lg font-semibold text-gray-800 dark:text-white">
+            Industry Certifications
+          </h3>
+          <span className="text-xs font-mono text-gray-400 dark:text-gray-500">
+            {industryCertifications.length} verified credentials
+          </span>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {industryCertifications.map((cert) => (
+            <CredentialCard key={cert.title} cert={cert} featured variants={itemVariants} />
+          ))}
+        </div>
+      </motion.section>
+
+      <motion.section variants={itemVariants}>
+        <div className="flex items-center gap-3 mb-6">
+          <h3 className="text-lg font-semibold text-gray-800 dark:text-white">
+            Courses & Specializations
+          </h3>
+          <span className="text-xs font-mono text-gray-400 dark:text-gray-500">
+            {coursesAndSpecializations.length} completed
+          </span>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {coursesAndSpecializations.map((cert) => (
+            <CredentialCard key={cert.title} cert={cert} variants={itemVariants} />
+          ))}
+        </div>
+      </motion.section>
     </motion.div>
   );
 };

@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion';
+import { Link } from 'react-router-dom';
 import { FaGithub, FaLinkedin, FaGitlab } from 'react-icons/fa';
 import { FiDownload } from 'react-icons/fi';
 import { getHomeExperienceTagline } from '../lib/career';
@@ -103,22 +104,22 @@ const Home = () => {
               animate={{ opacity: 1 }}
               transition={{ delay: 0.5 }}
             >
-              <motion.a
-                href="/experiences"
-                className="btn-primary text-center"
+              <motion.div
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
               >
-                View Experience
-              </motion.a>
-              <motion.a
-                href="/contact"
-                className="btn-secondary text-center"
+                <Link to="/experiences" className="btn-primary block text-center">
+                  View Experience
+                </Link>
+              </motion.div>
+              <motion.div
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
               >
-                Contact Me
-              </motion.a>
+                <Link to="/contact" className="btn-secondary block text-center">
+                  Contact Me
+                </Link>
+              </motion.div>
               <motion.a
                 href={RESUME_URL}
                 target="_blank"
