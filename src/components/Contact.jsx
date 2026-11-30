@@ -439,7 +439,7 @@ const Contact = () => {
                 className={`w-full btn ${getButtonStyle()} text-white text-sm`}
                 whileHover={{ scale: formStatus === 'sending' ? 1 : 1.02 }}
                 whileTap={{ scale: formStatus === 'sending' ? 1 : 0.98 }}
-                disabled={formStatus === 'sending' || isOnCooldown() || !turnstileToken}
+                disabled={formStatus === 'sending' || isOnCooldown()}
               >
                 {getButtonText()}
               </motion.button>

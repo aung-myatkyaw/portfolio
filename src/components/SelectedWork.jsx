@@ -90,9 +90,10 @@ const SelectedWork = () => {
           </p>
 
           <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed mb-6">
-            Operators need fleet capacity, billing, and self-serve keys in one place. MatrixLink
-            is the SaaS control plane for that: portal + API + Postgres, with Outline servers and
-            crypto payment webhooks at the edge — not a web3 product; crypto is payment rails only.
+            Operators need fleet capacity, billing, and self-serve access keys in one place.
+            MatrixLink is the SaaS control plane built for that: static Next.js portal, async
+            FastAPI backend, and PostgreSQL orchestrating multi-region Outline servers with
+            automated crypto-prepaid top-ups via NOWPayments webhooks.
           </p>
 
           <ul className="space-y-2 mb-6">

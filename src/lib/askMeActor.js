@@ -73,9 +73,9 @@ export const resetActorCache = () => {
 export const isAskMeConfigured = () => Boolean(getBackendCanisterId());
 
 export const SUGGESTED_QUESTIONS = [
-  'What are his Kubernetes certifications?',
-  'Tell me about his AI infrastructure work',
-  'Where does he work now?',
+  'Tell me about his AI infrastructure on EKS',
+  'How did he build MatrixLink?',
+  'What are his AWS and Kubernetes certifications?',
 ];
 
 export const WELCOME_MESSAGE = {

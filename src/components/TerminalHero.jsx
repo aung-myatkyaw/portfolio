@@ -5,14 +5,10 @@ import TerminalWindow from './TerminalWindow';
 const SESSION_KEY = 'hero-terminal-seen';
 
 const TERMINAL_BLOCKS = [
-  { command: 'whoami', output: 'aung-myat-kyaw' },
-  { command: 'cat role.txt', output: 'Senior DevSecOps Engineer · Bangkok, TH' },
-  { command: 'kubectl get certs', output: 'CKS (valid)  CKA (valid)  AWS-DevOps-Pro (valid)  AWS-SysOps (valid)' },
-  {
-    command: 'echo $FOCUS',
-    output:
-      'Architecting secure infrastructure for AI-native apps — K8s, multicloud, CI/CD.',
-  },
+  { command: 'terraform workspace list | wc -l', output: '50+ isolated AWS projects (SG, TH)' },
+  { command: 'kubectl get nodes -l env=prod', output: 'EKS · Karpenter · Istio service mesh' },
+  { command: 'cat platform-stack.txt', output: 'LiteLLM · Hatchet · n8n · ERPNext · Prom/Jaeger' },
+  { command: 'cat status.txt', output: 'Bangkok (UTC+7) · Open to Senior DevSecOps / AI Infra' },
 ];
 
 const usePrefersReducedMotion = () => {

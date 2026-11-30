@@ -2,6 +2,7 @@ import { useState } from 'react';
 import PropTypes from 'prop-types';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useInView } from 'react-intersection-observer';
+import { Link } from 'react-router-dom';
 import { FaBriefcase, FaCode, FaTools, FaServer, FaChevronDown } from 'react-icons/fa';
 
 const FILTERS = ['All', 'Cloud', 'Security', 'AI/ML', 'Banking'];
@@ -29,7 +30,13 @@ const projects = [
     period: 'May 2024 – Present',
     icon: <FaServer className="w-4 h-4" />,
     description:
-      'Sole platform engineer delivering diverse product stacks via CI/CD — 50+ Terraform projects, multiple EKS clusters, LiteLLM gateway, Istio, observability, and Frappe ERPNext/HRMS on Kubernetes. Infrastructure and release pipelines first; not primary application development.',
+      'Sole platform engineer owning organization-wide cloud infrastructure, security-first CI/CD, and Kubernetes platforms for AI-native and agentic applications.',
+    highlights: [
+      'Own an organization-wide IaC monorepo spanning 50+ isolated Terraform projects (S3/DynamoDB remote state, KMS-encrypted secrets) across multi-region AWS (Singapore, Thailand).',
+      'Operate multiple EKS clusters running Istio service mesh, cert-manager TLS, Karpenter autoscaling, and Rancher multi-cluster management.',
+      'Deployed LiteLLM multi-provider AI gateway alongside Hatchet/n8n workflow orchestration for agentic AI applications, Keycloak identity, Supabase, and custom Helm-managed Frappe ERPNext/HRMS workloads.',
+      'Built full-stack observability (Prometheus, Grafana, Loki, AlertManager, Jaeger) and embedded automated security scanning into CI/CD pipelines.',
+    ],
     stages: ['Plan', 'Build', 'Scan', 'Deploy', 'Observe', 'Migrate'],
     technologies: [
       { name: 'AWS / EKS', tag: 'cloud' },
@@ -37,13 +44,12 @@ const projects = [
       { name: 'Istio', tag: 'security' },
       { name: 'Karpenter', tag: 'cloud' },
       { name: 'LiteLLM', tag: 'ai' },
+      { name: 'Hatchet / n8n', tag: 'ai' },
       { name: 'ERPNext / HRMS', tag: 'cloud' },
-      { name: 'Frappe', tag: 'cloud' },
-      { name: 'Rust', tag: 'cicd' },
-      { name: 'Python', tag: 'cicd' },
-      { name: 'Prometheus', tag: 'cicd' },
-      { name: 'Jaeger', tag: 'cicd' },
-      { name: 'Loki', tag: 'cicd' },
+      { name: 'Keycloak', tag: 'security' },
+      { name: 'Rust / Python / Go', tag: 'cicd' },
+      { name: 'Prometheus / Grafana', tag: 'cicd' },
+      { name: 'Loki / Jaeger', tag: 'cicd' },
       { name: 'Cloudflare', tag: 'cloud' },
       { name: 'GitHub Actions', tag: 'cicd' },
     ],
@@ -58,7 +64,11 @@ const projects = [
     period: 'Nov 2022 – Feb 2024',
     icon: <FaBriefcase className="w-4 h-4" />,
     description:
-      "GitLab CI/CD for microservices at one of Myanmar's largest banks — delivered Java and Angular projects to production across multiple teams via pipelines and release automation.",
+      "Architected and maintained GitLab CI/CD pipelines automating the end-to-end delivery lifecycle for microservices at one of Myanmar's largest banks.",
+    highlights: [
+      'Standardized automated build, test, and release pipelines for Java and Angular microservices across multiple engineering teams.',
+      'Supported Kubernetes deployments, infrastructure-as-code workflows, and production monitoring in a regulated banking environment.',
+    ],
     stages: ['Commit', 'Build', 'Test', 'Deploy', 'Verify'],
     technologies: [
       { name: 'GitLab CI/CD', tag: 'cicd' },
@@ -79,7 +89,11 @@ const projects = [
     period: 'Mar 2022 – Nov 2022',
     icon: <FaTools className="w-4 h-4" />,
     description:
-      'DevOps delivery for a logistics startup — CI/CD and releases for Vue.js and Node.js apps, VM/database provisioning, and integration testing.',
+      'Owned the end-to-end DevOps toolchain, release automation, and infrastructure operations for a logistics technology startup.',
+    highlights: [
+      'Built CI/CD and release automation pipelines for Vue.js and Node.js applications.',
+      'Managed VM and database provisioning alongside system integration and performance testing.',
+    ],
     stages: ['Release', 'Provision', 'Deploy', 'SIT', 'Ship'],
     technologies: [
       { name: 'Vue.js', tag: 'cicd' },
@@ -99,7 +113,11 @@ const projects = [
     period: 'May 2020 – Feb 2022',
     icon: <FaCode className="w-4 h-4" />,
     description:
-      'Began in C#/Angular application development, then shifted to DevOps — since then focused on CI/CD delivery and infrastructure rather than feature development.',
+      'Started in full-stack application engineering before transitioning into DevOps, Docker containerization, and CI/CD release delivery.',
+    highlights: [
+      'Developed C#/.NET Core and Angular/TypeScript applications before specializing in CI/CD methodologies and production release automation.',
+      'Containerized workloads with Docker and standardized build/deployment workflows across teams.',
+    ],
     stages: ['Develop', 'Containerize', 'Automate', 'Deploy'],
     technologies: [
       { name: 'C# / .NET', tag: 'cicd' },
@@ -146,8 +164,7 @@ PipelineStages.propTypes = {
   active: PropTypes.bool,
 };
 
-const ExperienceCard = ({ project, variants }) => {
-  const [expanded, setExpanded] = useState(project.current);
+const ExperienceCard = ({ project, expanded, onToggle, variants }) => {
   const colors = colorMap[project.color];
 
   return (
@@ -155,7 +172,7 @@ const ExperienceCard = ({ project, variants }) => {
       <div className={`card p-6 border-l-4 ${colors.line}`}>
         <button
           type="button"
-          onClick={() => setExpanded(!expanded)}
+          onClick={onToggle}
           className="w-full text-left flex items-start justify-between gap-4"
           aria-expanded={expanded}
         >
@@ -195,6 +212,18 @@ const ExperienceCard = ({ project, variants }) => {
               <p className="text-gray-600 dark:text-gray-300 mt-4 text-sm leading-relaxed">
                 {project.description}
               </p>
+              {project.highlights?.length > 0 && (
+                <ul className="space-y-1.5 mt-3">
+                  {project.highlights.map((item) => (
+                    <li
+                      key={item}
+                      className="text-xs sm:text-sm text-gray-600 dark:text-gray-300 leading-relaxed pl-3 border-l-2 border-primary-500/35"
+                    >
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              )}
               <PipelineStages stages={project.stages} color={project.color} active={project.current} />
               <div className="flex flex-wrap gap-2 mt-4">
                 {project.technologies.map((tech) => (
@@ -222,6 +251,7 @@ ExperienceCard.propTypes = {
     period: PropTypes.string.isRequired,
     icon: PropTypes.node.isRequired,
     description: PropTypes.string.isRequired,
+    highlights: PropTypes.arrayOf(PropTypes.string),
     stages: PropTypes.arrayOf(PropTypes.string).isRequired,
     technologies: PropTypes.arrayOf(
       PropTypes.shape({ name: PropTypes.string.isRequired, tag: PropTypes.string.isRequired })
@@ -230,17 +260,42 @@ ExperienceCard.propTypes = {
     color: PropTypes.string.isRequired,
     current: PropTypes.bool,
   }).isRequired,
+  expanded: PropTypes.bool.isRequired,
+  onToggle: PropTypes.func.isRequired,
   variants: PropTypes.object,
 };
 
 const Projects = () => {
   const [ref, inView] = useInView({ threshold: 0.1, triggerOnce: true });
   const [activeFilter, setActiveFilter] = useState('All');
+  const [expandedIds, setExpandedIds] = useState(() => new Set(projects.map((p) => p.id)));
 
   const filtered =
     activeFilter === 'All'
       ? projects
       : projects.filter((p) => p.filters.includes(activeFilter));
+
+  const allExpanded = filtered.every((p) => expandedIds.has(p.id));
+
+  const toggleCard = (id) => {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  };
+
+  const toggleAll = () => {
+    if (allExpanded) {
+      setExpandedIds(new Set());
+    } else {
+      setExpandedIds(new Set(filtered.map((p) => p.id)));
+    }
+  };
 
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -267,7 +322,7 @@ const Projects = () => {
         </p>
       </motion.div>
 
-      <motion.div variants={itemVariants} className="flex flex-wrap justify-center gap-2 mb-10">
+      <motion.div variants={itemVariants} className="flex flex-wrap items-center justify-center gap-2 mb-10">
         {FILTERS.map((filter) => (
           <button
             key={filter}
@@ -280,12 +335,42 @@ const Projects = () => {
             {filter}
           </button>
         ))}
+        <button
+          type="button"
+          onClick={toggleAll}
+          className="filter-chip filter-chip-inactive ml-2"
+        >
+          {allExpanded ? 'Collapse all' : 'Expand all'}
+        </button>
       </motion.div>
 
       <div className="max-w-3xl mx-auto space-y-6">
         {filtered.map((project) => (
-          <ExperienceCard key={project.id} project={project} variants={itemVariants} />
+          <ExperienceCard
+            key={project.id}
+            project={project}
+            expanded={expandedIds.has(project.id)}
+            onToggle={() => toggleCard(project.id)}
+            variants={itemVariants}
+          />
         ))}
+
+        <motion.div variants={itemVariants} className="bento-tile flex-row flex-wrap items-center justify-between gap-4">
+          <div>
+            <p className="text-[10px] font-mono uppercase tracking-wider text-primary-500 mb-1">
+              Founder · Independent Product · Mar 2026 – Present
+            </p>
+            <p className="text-sm font-semibold text-gray-800 dark:text-white">
+              MatrixLink — Multi-server Outline SaaS control plane (Next.js, FastAPI, PostgreSQL, AWS)
+            </p>
+          </div>
+          <Link
+            to="/"
+            className="text-xs font-mono text-primary-600 dark:text-primary-400 hover:underline flex-shrink-0"
+          >
+            View Selected Work on Home →
+          </Link>
+        </motion.div>
       </div>
     </motion.div>
   );
