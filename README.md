@@ -19,16 +19,19 @@ A modern, responsive portfolio website for a Senior DevSecOps Engineer, featurin
 
 ## Features
 
-- Cyber Dark theme with default dark mode
-- Fully responsive, smooth page transitions (Framer Motion)
+- Cyber Dark theme with persistent dark/light mode (`localStorage`, default dark)
+- Fully responsive with smooth page transitions (Framer Motion), per-route document titles, and a 404 fallback route
+- Homepage **Selected Work** (`MatrixLink`) and interactive **How I Build** SVG architecture diagrams
 - Contact form with EmailJS, Cloudflare Turnstile anti-spam, and honeypot protection
-- **AI "Ask About Me" agent** embedded in the Contact page:
-  - Rust backend canister on ICP making non-replicated HTTPS outcalls to OpenRouter
+- **AI "Ask About Me" agent** available from a floating `Ask AI` dock on every page (expandable drawer + Contact page shortcut):
+  - Rust backend canister on ICP making non-replicated HTTPS outcalls to OpenRouter (ICP Pricing v2)
   - `google/gemini-2.5-flash-lite`, with `meta-llama/llama-3.1-8b-instruct` as fallback
+  - Up to 6 recent conversation turns (3 user/assistant pairs) passed in browser context; nothing stored on-chain
   - Global rate limiter (30 calls / 5 min) to prevent cycle drain attacks
-  - Prompt injection guard (22-pattern blocklist)
+  - Prompt injection guard (22-pattern blocklist across question and conversation history)
   - API key persisted to stable memory across canister upgrades
   - Input length validation (300 char max, enforced on both frontend and backend)
+- SEO metadata (Open Graph, Twitter/X cards, JSON-LD `Person` schema, `robots.txt`, `sitemap.xml`, `site.webmanifest`)
 - Hardened HTTP security headers (CSP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy)
 - Brotli + Gzip compression via `vite-plugin-compression2`
 - Vendor chunk splitting for optimised load times
@@ -136,36 +139,44 @@ icp deploy -e ic
 
 ### GitHub Actions (CI/CD)
 
-Pushes to `main` that touch deploy-related paths run [`.github/workflows/icp-deploy.yml`](.github/workflows/icp-deploy.yml) to build and deploy both canisters to mainnet. Docs-only changes (e.g. `README.md`) do not trigger a deploy. You can also trigger a manual run from the **Actions** tab (`workflow_dispatch`).
+Pushes to `main` that touch deploy-related paths run [`.github/workflows/icp-deploy.yml`](.github/workflows/icp-deploy.yml) (scoped to the `production` GitHub Environment) to build and deploy both canisters to mainnet. Docs-only changes (e.g. `README.md`) do not trigger a deploy. You can also trigger a manual run from the **Actions** tab (`workflow_dispatch`).
 
-**Repository secrets** (Settings → Secrets and variables → Actions):
+In `sync` mode, the frontend dependencies and production Vite build run **before** the ICP identity is imported, and `OPENROUTER_API_KEY` is passed via a `0600` `--args-file` rather than a CLI argument. All actions are pinned to full commit SHAs and tracked weekly by Dependabot.
 
-| Secret | Required | Purpose |
-|---|---|---|
-| `ICP_IDENTITY_PEM` | Yes | Mainnet deploy identity PEM (`icp identity export personal`) |
-| `OPENROUTER_API_KEY` | Recommended | Passed to `set_api_key` after each backend deploy; omit only if the key is already in stable memory and you never rotate it |
-| `VITE_EMAILJS_SERVICE_ID` | Yes | Contact form build |
-| `VITE_EMAILJS_TEMPLATE_ID` | Yes | Contact form build |
-| `VITE_EMAILJS_PUBLIC_KEY` | Yes | Contact form build |
-| `VITE_TURNSTILE_SITE_KEY` | Yes | Turnstile widget (site key only) |
+**Secrets** (Settings → Secrets and variables → Actions):
+
+| Secret | Scope | Required | Purpose |
+|---|---|---|---|
+| `ICP_IDENTITY_PEM` | `production` Environment | Yes | Mainnet deploy identity PEM (`icp identity export personal`) |
+| `OPENROUTER_API_KEY` | `production` Environment | Recommended | Passed to `set_api_key` after each backend deploy; omit only if the key is already in stable memory and you never rotate it |
+| `VITE_EMAILJS_SERVICE_ID` | Repository | Yes | Contact form build |
+| `VITE_EMAILJS_TEMPLATE_ID` | Repository | Yes | Contact form build |
+| `VITE_EMAILJS_PUBLIC_KEY` | Repository | Yes | Contact form build |
+| `VITE_TURNSTILE_SITE_KEY` | Repository | Yes | Turnstile widget (site key only) |
 
 **Repository variables** (optional):
 
 | Variable | Default | Purpose |
 |---|---|---|
 | `ICP_IDENTITY_NAME` | `personal` | ICP identity used for `icp deploy` (`icp identity export <name>`) |
-| `ICP_CLI_VERSION` | `1.0.2` | `@icp-sdk/icp-cli` npm version to install in CI |
-| `NODE_VERSION` | `22` | Node.js version for `setup-node` and `npm ci` |
+| `ICP_CLI_VERSION` | `1.9.0` | `@icp-sdk/icp-cli` npm version to install in CI |
+| `IC_WASM_VERSION` | `1.0.0` | `@icp-sdk/ic-wasm` npm version to install in CI |
+| `NODE_VERSION` | `24` | Node.js version for `setup-node` and `npm ci` |
 | `ICP_DEPLOY_MODE` | `sync` | `full` = `icp deploy portfolio`; `sync` = asset-only `icp sync portfolio` (cheaper for frontend-only changes). Backend deploys only when Rust/backend paths change. |
 | `ICP_CUSTOM_DOMAINS` | _(unset)_ | Comma-separated domains to validate/register after deploy, e.g. `aungmyatkyaw.cv,www.aungmyatkyaw.cv` |
-| `TRIVY_VERSION` | `v0.57.0` | Trivy release tag for [code-test.yml](.github/workflows/code-test.yml) |
+| `TRIVY_VERSION` | `v0.76.2` | Trivy release tag for [code-test.yml](.github/workflows/code-test.yml) |
 | `TIMEZONE` | `Asia/Bangkok` | Timestamp timezone in Trivy issue comments |
 
 `VITE_BACKEND_CANISTER_ID` is not needed in CI — icp-cli injects canister IDs at deploy time and the frontend reads them from the `ic_env` cookie.
 
-### Code security scan
+### Code security & CI checks
 
-[`.github/workflows/code-test.yml`](.github/workflows/code-test.yml) runs **Trivy** on push/PR to `main` (dependency lockfiles and `src/`). HIGH/CRITICAL findings fail the check, publish a job summary, and open/update a GitHub issue. No SonarQube, BOT_TOKEN, or container registry login required.
+[`.github/workflows/code-test.yml`](.github/workflows/code-test.yml) runs on push/PR to `main`:
+- **Frontend:** `npm ci`, `npm run lint`, and `npm run build`
+- **Backend:** `cargo build --target wasm32-unknown-unknown` and `cargo test`
+- **Vulnerability scan:** Checksum-verified **Trivy** (`--scanners vuln --include-dev-deps` across lockfiles). HIGH/CRITICAL findings fail the check, publish a job summary, comment on same-repo PRs, and open/update/close a GitHub issue on `main` pushes or `workflow_dispatch`.
+
+The repository also runs **CodeQL** (`actions`, `javascript-typescript`, `rust`), GitHub **Secret Scanning + Push Protection**, and weekly **Dependabot** groups (`npm`, `cargo`, `github-actions`). No SonarQube, BOT_TOKEN, or container registry login required.
 
 **Personal vs organization repos:** GitHub Actions works the same on both. For a **public** personal repo, Actions minutes are **unlimited and free**. On **private** repos, personal accounts include ~2,000 free minutes/month. Organization repos use the org's quota and may require an admin to enable Actions or approve third-party workflow actions — but the workflow itself does not need AWS, reusable workflows, or org-level infrastructure.
 
@@ -222,7 +233,8 @@ Browser (React)
 | Prompt injection guard | 22-pattern blocklist checked before OpenRouter call |
 | API key protection | `set_api_key` restricted to canister controllers only |
 | Stable memory persistence | API key survives canister upgrades via `pre_upgrade`/`post_upgrade` hooks |
-| Non-replicated outcalls | `is_replicated: false` — one subnet node calls OpenRouter (no 13× fan-out or consensus transform) |
+| Non-replicated outcalls | `HttpRequest::new(...).non_replicated()` (`ic-cdk-management-canister` `0.3`, Pricing v2) — single subnet node calls OpenRouter (no 13× fan-out) |
+| Conversation context | Up to 6 recent user/assistant turns (500 chars/turn) accepted per call; nothing stored on-chain |
 | Response cache | LRU cache (64 entries) — repeat questions skip the outcall entirely |
 | Response size cap | `max_response_bytes: 8KB` — cycles billed on cap, not actual size |
 
@@ -377,13 +389,15 @@ When the frontend runs on a custom domain, `HttpAgent` must not use the page ori
 ```
 portfolio/
 ├── src/                    # React frontend
-│   ├── backend/            # Rust canister (AI agent)
-│   ├── components/         # UI components
-│   └── lib/                # ICP agent, career helpers
-├── public/                 # Static assets, CSP, ic-domains
+│   ├── backend/            # Rust canister (AI agent + profile.md)
+│   ├── components/         # Page components + askme/ floating dock
+│   ├── context/            # AskMe chat state context
+│   ├── hooks/              # Custom React hooks
+│   └── lib/                # ICP agent, career & resume helpers
+├── public/                 # Static assets, CSP (.ic-assets.json5), ic-domains, SEO & manifest
 ├── icp.yaml                # ICP CLI canister definitions
 ├── .icp/data/              # ICP CLI canister ID mappings (ic.ids.json)
-└── .github/workflows/      # Mainnet deploy + Trivy scan
+└── .github/                # CI/CD workflows, path filters, and Dependabot config
 ```
 
 ---
