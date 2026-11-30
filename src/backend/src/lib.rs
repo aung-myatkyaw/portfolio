@@ -1,7 +1,7 @@
 mod career;
 
 use candid::{CandidType, Nat};
-use ic_cdk_management_canister::{http_request, HttpHeader, HttpMethod, HttpRequestArgs};
+use ic_cdk_management_canister::{HttpHeader, HttpMethod, HttpRequest};
 use serde::{Deserialize, Serialize};
 use std::cell::RefCell;
 
@@ -308,17 +308,13 @@ async fn http_post_json(
     body: Vec<u8>,
     max_response_bytes: u64,
 ) -> Result<Vec<u8>, String> {
-    let request = HttpRequestArgs {
-        url,
-        max_response_bytes: Some(max_response_bytes),
-        method: HttpMethod::POST,
-        headers,
-        body: Some(body),
-        transform: None,
-        is_replicated: Some(false),
-    };
-
-    let response = http_request(&request)
+    let response = HttpRequest::new(url)
+        .with_method(HttpMethod::POST)
+        .with_headers(headers)
+        .with_body(body)
+        .with_max_response_bytes(max_response_bytes)
+        .non_replicated()
+        .send()
         .await
         .map_err(|e| format!("HTTP outcall failed: {:?}", e))?;
 
