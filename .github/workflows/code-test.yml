@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "src/**"
+      - "public/**"
+      - "index.html"
       - "package.json"
       - "package-lock.json"
       - "Cargo.toml"
@@ -13,18 +15,9 @@ on:
       - ".github/dependabot.yml"
       - "eslint.config.js"
       - "vite.config.js"
+      - "tailwind.config.js"
   pull_request:
     branches: [main]
-    paths:
-      - "src/**"
-      - "package.json"
-      - "package-lock.json"
-      - "Cargo.toml"
-      - "Cargo.lock"
-      - ".github/workflows/code-test.yml"
-      - ".github/dependabot.yml"
-      - "eslint.config.js"
-      - "vite.config.js"
   workflow_dispatch:
 
 permissions: {}
