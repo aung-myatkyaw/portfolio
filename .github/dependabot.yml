@@ -45,3 +45,12 @@ updates:
         patterns:
           - "ic-cdk*"
           - "candid"
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    groups:
+      github-actions:
+        patterns:
+          - "*"

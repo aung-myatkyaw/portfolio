@@ -11,6 +11,7 @@ on:
       - "Cargo.lock"
       - ".github/workflows/code-test.yml"
       - ".github/dependabot.yml"
+      - "eslint.config.js"
       - "vite.config.js"
   pull_request:
     branches: [main]
@@ -22,8 +23,11 @@ on:
       - "Cargo.lock"
       - ".github/workflows/code-test.yml"
       - ".github/dependabot.yml"
+      - "eslint.config.js"
       - "vite.config.js"
   workflow_dispatch:
+
+permissions: {}
 
 concurrency:
   group: code-test-${{ github.ref }}
@@ -31,105 +35,146 @@ concurrency:
 
 jobs:
   frontend-check:
-    name: npm ci & build
+    name: npm ci, lint & build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       pull-requests: write
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          node-version: ${{ vars.NODE_VERSION || '22' }}
+          node-version: ${{ vars.NODE_VERSION || '24' }}
           cache: npm
 
       - name: Install dependencies
         run: npm ci
 
+      - name: Lint frontend
+        run: npm run lint
+
       - name: Build frontend
         run: npm run build
 
       - name: Comment PR on success
-        if: github.event_name == 'pull_request' && success()
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && success()
         env:
           GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          SHORT_SHA: ${{ github.sha }}
         run: |
-          gh pr comment "${{ github.event.pull_request.number }}" \
-            --body "**npm ci & build** passed for \`${GITHUB_SHA:0:7}\`."
+          gh pr comment "$PR_NUMBER" \
+            --body "**npm ci, lint & build** passed for \`${SHORT_SHA:0:7}\`."
 
       - name: Comment PR on failure
-        if: github.event_name == 'pull_request' && failure()
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && failure()
         env:
           GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          SHORT_SHA: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          gh pr comment "${{ github.event.pull_request.number }}" \
-            --body "**npm ci & build** failed for \`${GITHUB_SHA:0:7}\`. See [workflow run](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})."
+          gh pr comment "$PR_NUMBER" \
+            --body "**npm ci, lint & build** failed for \`${SHORT_SHA:0:7}\`. See [workflow run](${RUN_URL})."
 
   rust-check:
-    name: cargo build
+    name: cargo build & test
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       pull-requests: write
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Setup Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
+          toolchain: stable
           targets: wasm32-unknown-unknown
 
       - name: Cache cargo
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
 
       - name: Build backend canister
         run: cargo build --target wasm32-unknown-unknown
 
+      - name: Run Rust tests
+        run: cargo test
+
       - name: Comment PR on success
-        if: github.event_name == 'pull_request' && success()
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && success()
         env:
           GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          SHORT_SHA: ${{ github.sha }}
         run: |
-          gh pr comment "${{ github.event.pull_request.number }}" \
-            --body "**cargo build** passed for \`${GITHUB_SHA:0:7}\`."
+          gh pr comment "$PR_NUMBER" \
+            --body "**cargo build & test** passed for \`${SHORT_SHA:0:7}\`."
 
       - name: Comment PR on failure
-        if: github.event_name == 'pull_request' && failure()
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && failure()
         env:
           GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          SHORT_SHA: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          gh pr comment "${{ github.event.pull_request.number }}" \
-            --body "**cargo build** failed for \`${GITHUB_SHA:0:7}\`. See [workflow run](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})."
+          gh pr comment "$PR_NUMBER" \
+            --body "**cargo build & test** failed for \`${SHORT_SHA:0:7}\`. See [workflow run](${RUN_URL})."
 
   trivy-scan:
     name: Trivy dependency scan
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       issues: write
       pull-requests: write
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
-      - name: Run Trivy vulnerability scanner
+      - name: Install & run Trivy vulnerability scanner
         id: scan
         continue-on-error: true
         env:
-          TRIVY_VERSION: ${{ vars.TRIVY_VERSION || 'v0.72.0' }}
+          TRIVY_VERSION: ${{ vars.TRIVY_VERSION || 'v0.76.2' }}
           TRIVY_DISABLE_VEX_NOTICE: "true"
         run: |
           set -euo pipefail
-          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin "$TRIVY_VERSION"
+          VER="${TRIVY_VERSION#v}"
+          TARBALL="trivy_${VER}_Linux-64bit.tar.gz"
+          CHECKSUMS="trivy_${VER}_checksums.txt"
+          BASE_URL="https://github.com/aquasecurity/trivy/releases/download/v${VER}"
+
+          TMP_DIR=$(mktemp -d)
+          trap 'rm -rf "$TMP_DIR"' EXIT
+          curl -fsSL -o "${TMP_DIR}/${TARBALL}" "${BASE_URL}/${TARBALL}"
+          curl -fsSL -o "${TMP_DIR}/${CHECKSUMS}" "${BASE_URL}/${CHECKSUMS}"
+          (
+            cd "$TMP_DIR"
+            grep -E "[[:space:]]${TARBALL}\$" "$CHECKSUMS" | sha256sum -c -
+          )
+          sudo tar -xzf "${TMP_DIR}/${TARBALL}" -C /usr/local/bin trivy
 
           for i in 1 2 3 4 5; do
             echo "Attempt $i to run Trivy scan..."
             if trivy fs \
               --cache-dir .trivy-cache \
+              --scanners vuln \
+              --include-dev-deps \
               --format table \
               --ignore-unfixed \
               --output trivy.txt \
@@ -178,7 +223,7 @@ jobs:
 
       - name: Archive Trivy result
         if: steps.validate_trivy.outputs.scan_valid == 'true'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: trivy-result
           path: trivy.txt
@@ -189,61 +234,78 @@ jobs:
           SCAN_SUCCESS: ${{ steps.scan.outputs.scan_success }}
           TIMEZONE: ${{ vars.TIMEZONE || 'Asia/Bangkok' }}
           GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          GITHUB_REF_NAME_FULL: ${{ github.ref }}
+          SAME_REPO_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          SHORT_SHA: ${{ github.sha }}
+          RUN_NUMBER: ${{ github.run_number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
 
-          ISSUE_NUMBER=$(gh issue list --search "Code Dependency Scan Failed" --state open --json number --jq '.[0].number // empty')
+          MANAGE_ISSUE=false
+          if { [ "$EVENT_NAME" = "push" ] && [ "$GITHUB_REF_NAME_FULL" = "refs/heads/main" ]; } || [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            MANAGE_ISSUE=true
+          fi
 
           if [ -s trivy.txt ] && [ "$SCAN_SUCCESS" = "true" ] && grep -q "Total: [1-9][0-9]*" trivy.txt; then
-            gh label create vulnerability --description "Dependency vulnerability" --color C13B4F --force || true
-            ISSUE_BODY=$(cat << EOF
-          # Trivy dependency scan failed
+            BODY_FILE=$(mktemp)
+            trap 'rm -f "$BODY_FILE"' EXIT
+            {
+              echo "# Trivy dependency scan failed"
+              echo ""
+              echo "**Commit:** \`${SHORT_SHA:0:7}\`"
+              echo "**Scan date:** $(TZ="$TIMEZONE" date '+%Y-%m-%d %H:%M:%S %Z')"
+              echo "**Workflow run:** [#${RUN_NUMBER}](${RUN_URL})"
+              echo ""
+              echo "High or critical vulnerabilities were detected."
+              echo ""
+              echo "<details>"
+              echo "<summary>Scan results</summary>"
+              echo ""
+              echo '```'
+              cat trivy.txt
+              echo '```'
+              echo "</details>"
+            } > "$BODY_FILE"
 
-          **Commit:** \`${GITHUB_SHA:0:7}\`
-          **Scan date:** $(TZ="$TIMEZONE" date '+%Y-%m-%d %H:%M:%S %Z')
-          **Workflow run:** [#${GITHUB_RUN_NUMBER}](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})
-
-          High or critical vulnerabilities were detected.
-
-          <details>
-          <summary>Scan results</summary>
-
-          \`\`\`
-          $(cat trivy.txt)
-          \`\`\`
-          </details>
-          EOF
-          )
-
-            if [ -z "$ISSUE_NUMBER" ]; then
-              gh issue create \
-                --title "Code Dependency Scan Failed" \
-                --body "$ISSUE_BODY" \
-                --label "vulnerability"
-            else
-              gh issue edit "$ISSUE_NUMBER" --body "$ISSUE_BODY"
-              gh issue comment "$ISSUE_NUMBER" --body "Scan still failing on \`${GITHUB_SHA:0:7}\` (run #${GITHUB_RUN_NUMBER})."
+            if [ "$MANAGE_ISSUE" = "true" ]; then
+              ISSUE_NUMBER=$(gh issue list --search "Code Dependency Scan Failed" --state open --json number --jq '.[0].number // empty')
+              gh label create vulnerability --description "Dependency vulnerability" --color C13B4F --force || true
+              if [ -z "$ISSUE_NUMBER" ]; then
+                gh issue create \
+                  --title "Code Dependency Scan Failed" \
+                  --body-file "$BODY_FILE" \
+                  --label "vulnerability"
+              else
+                gh issue edit "$ISSUE_NUMBER" --body-file "$BODY_FILE"
+                gh issue comment "$ISSUE_NUMBER" --body "Scan still failing on \`${SHORT_SHA:0:7}\` (run #${RUN_NUMBER})."
+              fi
             fi
 
-            if [ "${{ github.event_name }}" = "pull_request" ]; then
-              gh pr comment "${{ github.event.pull_request.number }}" --body "$ISSUE_BODY"
+            if [ "$SAME_REPO_PR" = "true" ]; then
+              gh pr comment "$PR_NUMBER" --body-file "$BODY_FILE"
             fi
             exit 1
           fi
 
           if [ "$SCAN_SUCCESS" != "true" ]; then
             echo "Trivy scan failed after retries." >> "$GITHUB_STEP_SUMMARY"
-            if [ "${{ github.event_name }}" = "pull_request" ]; then
-              gh pr comment "${{ github.event.pull_request.number }}" \
-                --body "**Trivy dependency scan** failed to complete for \`${GITHUB_SHA:0:7}\`. See [workflow run](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})."
+            if [ "$SAME_REPO_PR" = "true" ]; then
+              gh pr comment "$PR_NUMBER" \
+                --body "**Trivy dependency scan** failed to complete for \`${SHORT_SHA:0:7}\`. See [workflow run](${RUN_URL})."
             fi
             exit 1
           fi
 
-          if [ -n "$ISSUE_NUMBER" ]; then
-            gh issue close "$ISSUE_NUMBER" --comment "Scan passed on \`${GITHUB_SHA:0:7}\` (run #${GITHUB_RUN_NUMBER})."
+          if [ "$MANAGE_ISSUE" = "true" ]; then
+            ISSUE_NUMBER=$(gh issue list --search "Code Dependency Scan Failed" --state open --json number --jq '.[0].number // empty')
+            if [ -n "$ISSUE_NUMBER" ]; then
+              gh issue close "$ISSUE_NUMBER" --comment "Scan passed on \`${SHORT_SHA:0:7}\` (run #${RUN_NUMBER})."
+            fi
           fi
 
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            gh pr comment "${{ github.event.pull_request.number }}" --body "**Trivy dependency scan** passed for \`${GITHUB_SHA:0:7}\`."
+          if [ "$SAME_REPO_PR" = "true" ]; then
+            gh pr comment "$PR_NUMBER" --body "**Trivy dependency scan** passed for \`${SHORT_SHA:0:7}\`."
           fi

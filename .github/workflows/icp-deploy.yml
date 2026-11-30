@@ -39,29 +39,35 @@ on:
           - full
           - sync
 
+permissions: {}
+
 concurrency:
   group: icp-deploy-mainnet
   cancel-in-progress: false
 
 env:
   ICP_IDENTITY_NAME: ${{ vars.ICP_IDENTITY_NAME || 'personal' }}
-  ICP_CLI_VERSION: ${{ vars.ICP_CLI_VERSION || '1.0.2' }}
-  NODE_VERSION: ${{ vars.NODE_VERSION || '22' }}
+  ICP_CLI_VERSION: ${{ vars.ICP_CLI_VERSION || '1.9.0' }}
+  IC_WASM_VERSION: ${{ vars.IC_WASM_VERSION || '1.0.0' }}
+  NODE_VERSION: ${{ vars.NODE_VERSION || '24' }}
 
 jobs:
   deploy:
     name: Build & deploy to ICP mainnet
     runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 20
     permissions:
       contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          fetch-depth: 2
+          fetch-depth: 0
+          persist-credentials: false
 
       - name: Detect changed paths
-        uses: dorny/paths-filter@v4
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
         id: filter
         if: github.event_name == 'push'
         with:
@@ -70,19 +76,31 @@ jobs:
 
       - name: Resolve deploy scope
         id: scope
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_BACKEND: ${{ inputs.deploy_backend }}
+          INPUT_FRONTEND: ${{ inputs.deploy_portfolio }}
+          INPUT_DEPLOY_MODE: ${{ inputs.deploy_mode }}
+          FILTER_BACKEND: ${{ steps.filter.outputs.backend }}
+          FILTER_FRONTEND: ${{ steps.filter.outputs.frontend }}
+          VAR_DEPLOY_MODE: ${{ vars.ICP_DEPLOY_MODE }}
         run: |
           set -euo pipefail
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            backend="${{ inputs.deploy_backend }}"
-            frontend="${{ inputs.deploy_portfolio }}"
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            backend="$INPUT_BACKEND"
+            frontend="$INPUT_FRONTEND"
           else
-            backend="${{ steps.filter.outputs.backend }}"
-            frontend="${{ steps.filter.outputs.frontend }}"
+            backend="$FILTER_BACKEND"
+            frontend="$FILTER_FRONTEND"
           fi
-          echo "backend=$backend" >> "$GITHUB_OUTPUT"
-          echo "frontend=$frontend" >> "$GITHUB_OUTPUT"
+          deploy_mode="${INPUT_DEPLOY_MODE:-${VAR_DEPLOY_MODE:-sync}}"
+          {
+            echo "backend=$backend"
+            echo "frontend=$frontend"
+            echo "deploy_mode=$deploy_mode"
+          } >> "$GITHUB_OUTPUT"
           echo "Deploy backend: $backend"
-          echo "Deploy portfolio: $frontend"
+          echo "Deploy portfolio: $frontend (mode: $deploy_mode)"
 
       - name: Skip — no canister changes
         if: steps.scope.outputs.backend != 'true' && steps.scope.outputs.frontend != 'true'
@@ -91,29 +109,43 @@ jobs:
 
       - name: Setup Node.js
         if: steps.scope.outputs.backend == 'true' || steps.scope.outputs.frontend == 'true'
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
 
+      # Build frontend before importing the ICP identity so npm scripts never
+      # execute in the same environment with ~/.config/icp present on disk.
       - name: Install dependencies
         if: steps.scope.outputs.frontend == 'true'
         run: npm ci
 
       - name: Write Vite build env (contact form)
         if: steps.scope.outputs.frontend == 'true'
+        env:
+          VITE_EMAILJS_SERVICE_ID: ${{ secrets.VITE_EMAILJS_SERVICE_ID }}
+          VITE_EMAILJS_TEMPLATE_ID: ${{ secrets.VITE_EMAILJS_TEMPLATE_ID }}
+          VITE_EMAILJS_PUBLIC_KEY: ${{ secrets.VITE_EMAILJS_PUBLIC_KEY }}
+          VITE_TURNSTILE_SITE_KEY: ${{ secrets.VITE_TURNSTILE_SITE_KEY }}
         run: |
           umask 077
           cat > .env.production <<EOF
-          VITE_EMAILJS_SERVICE_ID=${{ secrets.VITE_EMAILJS_SERVICE_ID }}
-          VITE_EMAILJS_TEMPLATE_ID=${{ secrets.VITE_EMAILJS_TEMPLATE_ID }}
-          VITE_EMAILJS_PUBLIC_KEY=${{ secrets.VITE_EMAILJS_PUBLIC_KEY }}
-          VITE_TURNSTILE_SITE_KEY=${{ secrets.VITE_TURNSTILE_SITE_KEY }}
+          VITE_EMAILJS_SERVICE_ID=${VITE_EMAILJS_SERVICE_ID}
+          VITE_EMAILJS_TEMPLATE_ID=${VITE_EMAILJS_TEMPLATE_ID}
+          VITE_EMAILJS_PUBLIC_KEY=${VITE_EMAILJS_PUBLIC_KEY}
+          VITE_TURNSTILE_SITE_KEY=${VITE_TURNSTILE_SITE_KEY}
           EOF
+
+      - name: Build portfolio assets (sync mode)
+        if: steps.scope.outputs.frontend == 'true' && steps.scope.outputs.deploy_mode == 'sync'
+        run: |
+          set -euo pipefail
+          npm run build -- --mode production
+          rm -f .env.production
 
       - name: Install icp-cli
         if: steps.scope.outputs.backend == 'true' || steps.scope.outputs.frontend == 'true'
-        run: npm install -g @icp-sdk/icp-cli@${{ env.ICP_CLI_VERSION }} @icp-sdk/ic-wasm
+        run: npm install -g "@icp-sdk/icp-cli@${ICP_CLI_VERSION}" "@icp-sdk/ic-wasm@${IC_WASM_VERSION}"
 
       - name: Check ICP CLI version
         if: steps.scope.outputs.backend == 'true' || steps.scope.outputs.frontend == 'true'
@@ -121,9 +153,14 @@ jobs:
 
       - name: Setup Rust toolchain
         if: steps.scope.outputs.backend == 'true'
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
+          toolchain: stable
           targets: wasm32-unknown-unknown
+
+      - name: Cache cargo
+        if: steps.scope.outputs.backend == 'true'
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
 
       - name: Import ICP identity
         if: steps.scope.outputs.backend == 'true' || steps.scope.outputs.frontend == 'true'
@@ -135,11 +172,12 @@ jobs:
             echo "::error::ICP_IDENTITY_PEM secret is not set"
             exit 1
           fi
-          umask 077
-          printf '%s' "$ICP_IDENTITY_PEM" > /tmp/icp-identity.pem
-          icp identity import --storage plaintext --from-pem /tmp/icp-identity.pem "${{ env.ICP_IDENTITY_NAME }}"
-          rm -f /tmp/icp-identity.pem
-          icp identity default "${{ env.ICP_IDENTITY_NAME }}"
+          PEM_FILE=$(mktemp)
+          trap 'rm -f "$PEM_FILE"' EXIT
+          chmod 600 "$PEM_FILE"
+          printf '%s' "$ICP_IDENTITY_PEM" > "$PEM_FILE"
+          icp identity import --storage plaintext --from-pem "$PEM_FILE" "$ICP_IDENTITY_NAME"
+          icp identity default "$ICP_IDENTITY_NAME"
 
       - name: Deploy backend canister
         if: steps.scope.outputs.backend == 'true'
@@ -148,30 +186,34 @@ jobs:
         run: |
           set -euo pipefail
           echo "Deploying backend canister..."
-          icp deploy backend -e ic --identity "${{ env.ICP_IDENTITY_NAME }}"
+          icp deploy backend -e ic --identity "$ICP_IDENTITY_NAME"
 
           if [ -n "${OPENROUTER_API_KEY:-}" ]; then
             echo "Setting OpenRouter API key on backend canister..."
-            icp canister call backend set_api_key "(\"${OPENROUTER_API_KEY}\")" \
-              -e ic --identity "${{ env.ICP_IDENTITY_NAME }}"
+            ARGS_FILE=$(mktemp)
+            trap 'rm -f "$ARGS_FILE"' EXIT
+            chmod 600 "$ARGS_FILE"
+            printf '(%s)' "$(printf '%s' "$OPENROUTER_API_KEY" | jq -Rs .)" > "$ARGS_FILE"
+            icp canister call backend set_api_key --args-file "$ARGS_FILE" \
+              -e ic --identity "$ICP_IDENTITY_NAME"
           else
             echo "::warning::OPENROUTER_API_KEY not set — skipping set_api_key (existing stable-memory key is preserved on upgrade)"
           fi
 
       - name: Deploy portfolio canister
         if: steps.scope.outputs.frontend == 'true'
+        env:
+          DEPLOY_MODE: ${{ steps.scope.outputs.deploy_mode }}
         run: |
           set -euo pipefail
-          DEPLOY_MODE="${{ github.event.inputs.deploy_mode || vars.ICP_DEPLOY_MODE || 'sync' }}"
           echo "Portfolio deploy mode: $DEPLOY_MODE"
 
           if [ "$DEPLOY_MODE" = "sync" ]; then
             echo "Syncing portfolio assets (skipping asset canister WASM reinstall)..."
-            npm run build -- --mode production
-            icp sync portfolio -e ic --identity "${{ env.ICP_IDENTITY_NAME }}"
+            icp sync portfolio -e ic --identity "$ICP_IDENTITY_NAME"
           else
             echo "Full deploy for portfolio canister..."
-            icp deploy portfolio -e ic --identity "${{ env.ICP_IDENTITY_NAME }}"
+            icp deploy portfolio -e ic --identity "$ICP_IDENTITY_NAME"
           fi
 
       - name: Verify deployment
@@ -179,11 +221,15 @@ jobs:
         run: |
           set -euo pipefail
           if [ "${{ steps.scope.outputs.backend }}" = "true" ]; then
-            icp canister status backend -e ic --identity "${{ env.ICP_IDENTITY_NAME }}"
+            icp canister status backend -e ic --identity "$ICP_IDENTITY_NAME"
           fi
           if [ "${{ steps.scope.outputs.frontend }}" = "true" ]; then
-            icp canister status portfolio -e ic --identity "${{ env.ICP_IDENTITY_NAME }}"
+            icp canister status portfolio -e ic --identity "$ICP_IDENTITY_NAME"
           fi
+
+      - name: Cleanup identity and env files
+        if: always()
+        run: rm -rf .env.production "$HOME/.config/icp"
 
       - name: Ensure custom domains are registered
         if: steps.scope.outputs.frontend == 'true' && vars.ICP_CUSTOM_DOMAINS != ''
@@ -222,13 +268,18 @@ jobs:
 
       - name: Deployment summary
         if: always()
+        env:
+          COMMIT_SHA: ${{ github.sha }}
+          BACKEND_DEPLOYED: ${{ steps.scope.outputs.backend }}
+          FRONTEND_DEPLOYED: ${{ steps.scope.outputs.frontend }}
+          DEPLOY_MODE: ${{ steps.scope.outputs.deploy_mode }}
         run: |
           {
             echo "### ICP deployment"
-            echo "- **Commit:** \`${{ github.sha }}\`"
-            echo "- **Backend deployed:** \`${{ steps.scope.outputs.backend }}\`"
-            echo "- **Portfolio deployed:** \`${{ steps.scope.outputs.frontend }}\`"
-            echo "- **Portfolio mode:** \`${{ github.event.inputs.deploy_mode || vars.ICP_DEPLOY_MODE || 'sync' }}\`"
+            echo "- **Commit:** \`${COMMIT_SHA}\`"
+            echo "- **Backend deployed:** \`${BACKEND_DEPLOYED}\`"
+            echo "- **Portfolio deployed:** \`${FRONTEND_DEPLOYED}\`"
+            echo "- **Portfolio mode:** \`${DEPLOY_MODE}\`"
             echo "- **Backend:** \`$(jq -r '.backend' .icp/data/mappings/ic.ids.json)\`"
             echo "- **Portfolio:** \`$(jq -r '.portfolio' .icp/data/mappings/ic.ids.json)\`"
             echo "- **Site:** https://aungmyatkyaw.cv"

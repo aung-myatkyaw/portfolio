@@ -12,12 +12,26 @@ const AskMeDock = () => {
   const triggerRef = useRef(null);
   const panelRef = useRef(null);
   const isConfigured = isAskMeConfigured();
+  const isExpanded = isOpen && expanded;
+
+  const handleClose = () => {
+    setExpanded(false);
+    close();
+  };
+
+  const handleToggle = () => {
+    if (isOpen) {
+      setExpanded(false);
+    }
+    toggle();
+  };
 
   useEffect(() => {
     if (!isOpen) return;
 
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
+        setExpanded(false);
         close();
         triggerRef.current?.focus();
       }
@@ -30,6 +44,7 @@ const AskMeDock = () => {
         triggerRef.current &&
         !triggerRef.current.contains(e.target)
       ) {
+        setExpanded(false);
         close();
       }
     };
@@ -51,17 +66,13 @@ const AskMeDock = () => {
     }
   }, [isOpen]);
 
-  useEffect(() => {
-    if (!isOpen) setExpanded(false);
-  }, [isOpen]);
-
   return (
     <>
       {/* Floating trigger */}
       <motion.button
         ref={triggerRef}
         type="button"
-        onClick={toggle}
+        onClick={handleToggle}
         aria-expanded={isOpen}
         aria-controls="ask-me-panel"
         aria-label="Ask AI about Aung"
@@ -87,7 +98,7 @@ const AskMeDock = () => {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm sm:hidden"
-            onClick={close}
+            onClick={handleClose}
             aria-hidden="true"
           />
         )}
@@ -109,13 +120,13 @@ const AskMeDock = () => {
             className={`fixed z-50 flex flex-col
                        inset-x-0 bottom-0
                        sm:inset-auto sm:bottom-24 sm:right-6
-                       ${expanded
+                       ${isExpanded
                          ? 'h-[92vh] overflow-hidden sm:h-[calc(100vh-7rem)] sm:w-[min(42rem,calc(100vw-3rem))]'
                          : 'max-h-[92vh] overflow-y-auto sm:w-[440px] sm:max-h-[calc(100vh-7rem)]'}`}
           >
             <TerminalWindow
               title="ask-about-me"
-              bodyClassName={expanded ? 'p-5 flex-1 min-h-0 flex flex-col overflow-hidden' : 'p-5'}
+              bodyClassName={isExpanded ? 'p-5 flex-1 min-h-0 flex flex-col overflow-hidden' : 'p-5'}
               headerRight={
                 <div className="flex items-center gap-2">
                   <span className="status-badge hidden sm:inline-flex">
@@ -125,15 +136,15 @@ const AskMeDock = () => {
                   <button
                     type="button"
                     onClick={() => setExpanded((open) => !open)}
-                    aria-pressed={expanded}
-                    aria-label={expanded ? 'Shrink AI chat' : 'Expand AI chat'}
+                    aria-pressed={isExpanded}
+                    aria-label={isExpanded ? 'Shrink AI chat' : 'Expand AI chat'}
                     className="p-1 rounded-md text-gray-500 dark:text-slate-400 hover:bg-gray-200 dark:hover:bg-slate-700 transition-colors"
                   >
-                    {expanded ? <FiMinimize2 className="w-4 h-4" /> : <FiMaximize2 className="w-4 h-4" />}
+                    {isExpanded ? <FiMinimize2 className="w-4 h-4" /> : <FiMaximize2 className="w-4 h-4" />}
                   </button>
                   <button
                     type="button"
-                    onClick={close}
+                    onClick={handleClose}
                     className="p-1 rounded-md text-gray-500 dark:text-slate-400 hover:bg-gray-200 dark:hover:bg-slate-700 transition-colors"
                     aria-label="Close AI chat"
                   >
@@ -141,9 +152,9 @@ const AskMeDock = () => {
                   </button>
                 </div>
               }
-              className={`shadow-2xl dark:shadow-cyan-900/20 sm:rounded-lg rounded-t-xl ${expanded ? 'h-full min-h-0 flex-1 flex flex-col' : ''}`}
+              className={`shadow-2xl dark:shadow-cyan-900/20 sm:rounded-lg rounded-t-xl ${isExpanded ? 'h-full min-h-0 flex-1 flex flex-col' : ''}`}
             >
-              <AskMePanel variant="dock" expanded={expanded} />
+              <AskMePanel variant="dock" expanded={isExpanded} />
             </TerminalWindow>
           </motion.div>
         )}
