@@ -16,7 +16,7 @@
     "@marsidev/react-turnstile": "^1.6.3",
     "@tailwindcss/typography": "^0.5.20",
     "@tailwindcss/vite": "^4.3.5",
-    "autoprefixer": "^10.7.0",
+    "autoprefixer": "^10.7.1",
     "framer-motion": "^14.14.0",
     "postcss": "^8.5.26",
     "react": "^19.3.1",
